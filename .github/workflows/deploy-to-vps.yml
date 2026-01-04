@@ -27,10 +27,8 @@ jobs:
           ENV_BASE64: ${{ secrets.ENV_BASE64 }}
         run: |
           if [ -n "$ENV_BASE64" ]; then
-            echo "Decoding ENV_BASE64 and exporting VITE_ variables for build"
+            echo "Decoding ENV_BASE64 for build"
             echo "$ENV_BASE64" | base64 -d > .env.ci
-            # Export any VITE_ prefixed variables to the environment for the build
-            grep '^VITE_' .env.ci || true
             set -a
             # shellcheck disable=SC1090
             source .env.ci
@@ -38,13 +36,22 @@ jobs:
           fi
 
       - name: Build
-        run: npm run build
+        run: |
+          npm run build
+
+      - name: Post-build check and cleanup
+        run: |
+          if [ ! -d ./dist ]; then
+            echo "ERROR: build did not produce ./dist; failing early." >&2
+            exit 1
+          fi
+          rm -f .env.ci || true
 
       - name: Upload build artifact
         uses: actions/upload-artifact@v4
         with:
           name: dist
-          path: dist/
+          path: dist/**
 
   deploy:
     runs-on: ubuntu-latest
@@ -54,6 +61,13 @@ jobs:
         uses: actions/download-artifact@v4
         with:
           name: dist
+          path: dist
+      - name: Verify downloaded artifact
+        run: |
+          if [ ! -d ./dist ]; then
+            echo "ERROR: ./dist directory not found after download-artifact." >&2
+            exit 1
+          fi
 
       - name: Add server to known_hosts
         run: |
@@ -61,13 +75,13 @@ jobs:
           ssh-keyscan -p ${{ secrets.VPS_PORT }} ${{ secrets.VPS_HOST }} >> ~/.ssh/known_hosts
 
       - name: Start ssh-agent and add key
-        uses: webfactory/ssh-agent@v0.8.1
+        uses: webfactory/ssh-agent@v0.8.0
         with:
           ssh-private-key: ${{ secrets.VPS_SSH_KEY }}
 
       - name: Copy files to VPS (atomic rsync)
         run: |
-          sudo apt-get update && sudo apt-get install -y rsync
+          apt-get update && apt-get install -y rsync
           RSYNC_RSH="ssh -p ${{ secrets.VPS_PORT }}"
 
           # Upload to a temp dir then swap on the server for atomic deploy
@@ -77,15 +91,15 @@ jobs:
         run: |
           ssh -p ${{ secrets.VPS_PORT }} ${{ secrets.VPS_USERNAME }}@${{ secrets.VPS_HOST }} <<'SSH'
           set -e
-          sudo mkdir -p /srv/cp-frontend /srv/cp-frontend_tmp
+          mkdir -p /srv/cp-frontend /srv/cp-frontend_tmp
 
           # Backup previous release
           if [ -d /srv/cp-frontend ]; then
-            sudo mv /srv/cp-frontend /srv/cp-frontend_prev || true
+            mv /srv/cp-frontend /srv/cp-frontend_prev || true
           fi
 
-          sudo mv /srv/cp-frontend_tmp /srv/cp-frontend
-          sudo chown -R www-data:www-data /srv/cp-frontend || true
-          sudo find /srv/cp-frontend -type f -exec chmod 644 {} + || true
-          sudo find /srv/cp-frontend -type d -exec chmod 755 {} + || true
+          mv /srv/cp-frontend_tmp /srv/cp-frontend
+          chown -R www-data:www-data /srv/cp-frontend || true
+          find /srv/cp-frontend -type f -exec chmod 644 {} + || true
+          find /srv/cp-frontend -type d -exec chmod 755 {} + || true
           SSH
