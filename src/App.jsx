@@ -51,7 +51,7 @@ import DataKategoriPage from "./pages/admin/kategori/DataKategoriPage";
 import AddKategoriPage from "./pages/admin/kategori/AddKategoriPage";
 import EditKategoriPage from "./pages/admin/kategori/EditKategoriPage";
 import AddSubKategoriPage from "./pages/admin/kategori/AddSubKategoriPage";
-import EditSubKategoriPage from "./pages/admin/kategori/EditSubKategoriPage";
+import EditSubKategoriPage from "./pages/admin/kategori/editSubKategoriPage";
 
 // TRANSAKSI
 import PembayaranPage from "./pages/admin/transaksi/PembayaranAdminPage";
