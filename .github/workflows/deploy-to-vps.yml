@@ -27,12 +27,8 @@ jobs:
           ENV_BASE64: ${{ secrets.ENV_BASE64 }}
         run: |
           if [ -n "$ENV_BASE64" ]; then
-            echo "Decoding ENV_BASE64 for build"
-            echo "$ENV_BASE64" | base64 -d > .env.ci
-            set -a
-            # shellcheck disable=SC1090
-            source .env.ci
-            set +a
+            # write decoded .env so Vite picks up VITE_ variables at build-time
+            echo "$ENV_BASE64" | base64 -d > .env
           fi
 
       - name: Build
@@ -45,7 +41,7 @@ jobs:
             echo "ERROR: build did not produce ./dist; failing early." >&2
             exit 1
           fi
-          rm -f .env.ci || true
+          rm -f .env || true
 
       - name: Upload build artifact
         uses: actions/upload-artifact@v4
