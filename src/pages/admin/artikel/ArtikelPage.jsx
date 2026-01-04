@@ -21,7 +21,7 @@ export default function ArtikelPage() {
   const toggleStatus = async (id, currentStatus) => {
     const newStatus = currentStatus === "active" ? "inactive" : "active";
     try {
-      await api.put(`/articles/${id}/status`, { status: newStatus });
+      await api.put(`/api/articles/${id}/status`, { status: newStatus });
       fetchArticles();
     } catch (err) {
       console.error("Gagal update status", err);
