@@ -55,33 +55,27 @@ jobs:
         with:
           name: dist
 
-      - name: Prepare SSH key
-        env:
-          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+      - name: Add server to known_hosts
         run: |
           mkdir -p ~/.ssh
-          # Support either a raw PEM/OPENSSH key or a base64-encoded key in the secret.
-          if printf '%s' "$VPS_SSH_KEY" | grep -q "BEGIN"; then
-            # raw key: strip CRLFs (Windows) and write
-            printf '%s' "$VPS_SSH_KEY" | sed 's/\r$//' > ~/.ssh/id_rsa
-          else
-            # assume base64
-            echo "$VPS_SSH_KEY" | tr -d '\r' | base64 -d > ~/.ssh/id_rsa
-          fi
-          chmod 600 ~/.ssh/id_rsa
           ssh-keyscan -p ${{ secrets.VPS_PORT }} ${{ secrets.VPS_HOST }} >> ~/.ssh/known_hosts
+
+      - name: Start ssh-agent and add key
+        uses: webfactory/ssh-agent@v0.8.1
+        with:
+          ssh-private-key: ${{ secrets.VPS_SSH_KEY }}
 
       - name: Copy files to VPS (atomic rsync)
         run: |
           sudo apt-get update && sudo apt-get install -y rsync
-          RSYNC_RSH="ssh -p ${{ secrets.VPS_PORT }} -i ~/.ssh/id_rsa"
+          RSYNC_RSH="ssh -p ${{ secrets.VPS_PORT }}"
 
           # Upload to a temp dir then swap on the server for atomic deploy
           rsync -avz --delete -e "$RSYNC_RSH" ./dist/ ${{ secrets.VPS_USERNAME }}@${{ secrets.VPS_HOST }}:/srv/cp-frontend_tmp/
 
       - name: Swap directories and set permissions
         run: |
-          ssh -p ${{ secrets.VPS_PORT }} -i ~/.ssh/id_rsa ${{ secrets.VPS_USERNAME }}@${{ secrets.VPS_HOST }} <<'SSH'
+          ssh -p ${{ secrets.VPS_PORT }} ${{ secrets.VPS_USERNAME }}@${{ secrets.VPS_HOST }} <<'SSH'
           set -e
           sudo mkdir -p /srv/cp-frontend /srv/cp-frontend_tmp
 
