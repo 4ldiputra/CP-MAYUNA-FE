@@ -3,7 +3,9 @@ import api from "../../../api/axios";
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
 
-const BACKEND_URL = "http://localhost:5000";
+// ✅ FIX: Ambil base URL dari env
+const API_BASE_URL = import.meta.env.VITE_API_URL;
+const UPLOADS_BASE_URL = API_BASE_URL?.replace(/\/api$/, '') + '/uploads' || 'http://localhost:5000/uploads';
 
 const formatDate = (dateString) => {
   if (!dateString) return "-";
@@ -108,7 +110,7 @@ export default function PembayaranAdminPage() {
       "Bukti",
       "Status",
       "Metode",
-      "Alamat Pengiriman", // ← Kolom baru
+      "Alamat Pengiriman",
     ];
 
     const rows = data.map((p) => {
@@ -132,7 +134,6 @@ export default function PembayaranAdminPage() {
         status = p.status_pelunasan || "Belum ada";
       }
 
-      // Format alamat
       const alamat = p.address
         ? `${p.address.name}, ${p.address.phone}\n${p.address.full_address}, ${p.address.city}, ${p.address.province} ${p.address.postal_code}`
         : "-";
@@ -148,7 +149,7 @@ export default function PembayaranAdminPage() {
         bukti,
         status,
         p.payment_method || "-",
-        alamat, // ← Kolom baru di PDF
+        alamat,
       ];
     });
 
@@ -176,7 +177,7 @@ export default function PembayaranAdminPage() {
         5: { cellWidth: 15 },
         6: { cellWidth: 20 },
         7: { cellWidth: 20 },
-        8: { cellWidth: 40 }, // Alamat lebih lebar
+        8: { cellWidth: 40 },
       },
     });
 
@@ -198,6 +199,15 @@ export default function PembayaranAdminPage() {
       p.status_pelunasan === filterStatusPelunasan;
     return matchesSearch && matchesDP && matchesPelunasan;
   });
+
+  // ✅ Helper: Bangun full URL dari path
+  const getFullImageUrl = (path) => {
+    if (!path) return null;
+    if (path.startsWith("http")) return path;
+    // Pastikan path dimulai dengan "/"
+    const cleanPath = path.startsWith("/") ? path : `/${path}`;
+    return `${UPLOADS_BASE_URL}${cleanPath}`;
+  };
 
   return (
     <div className="p-4 sm:p-6 max-w-7xl mx-auto">
@@ -289,7 +299,7 @@ export default function PembayaranAdminPage() {
                   <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Bukti</th>
                   <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
                   <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Metode</th>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Alamat Pengiriman</th> {/* ← Kolom Baru */}
+                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Alamat Pengiriman</th>
                 </tr>
               </thead>
               <tbody className="bg-white divide-y divide-gray-200">
@@ -335,19 +345,19 @@ export default function PembayaranAdminPage() {
                     <td className="px-4 py-3">
                       {p.payment_type === "dp1" && p.bukti_dp ? (
                         <img
-                          src={p.bukti_dp.startsWith("http") ? p.bukti_dp : `${BACKEND_URL}${p.bukti_dp}`}
+                          src={getFullImageUrl(p.bukti_dp)} // ✅ FIX
                           alt="Bukti DP"
                           className="w-12 h-12 object-cover rounded cursor-pointer border"
                           crossOrigin="anonymous"
-                          onClick={() => setSelectedImage(p.bukti_dp.startsWith("http") ? p.bukti_dp : `${BACKEND_URL}${p.bukti_dp}`)}
+                          onClick={() => setSelectedImage(getFullImageUrl(p.bukti_dp))}
                         />
                       ) : p.payment_type === "dp2" && p.bukti_pelunasan ? (
                         <img
-                          src={p.bukti_pelunasan.startsWith("http") ? p.bukti_pelunasan : `${BACKEND_URL}${p.bukti_pelunasan}`}
+                          src={getFullImageUrl(p.bukti_pelunasan)} // ✅ FIX
                           alt="Bukti Pelunasan"
                           className="w-12 h-12 object-cover rounded cursor-pointer border"
                           crossOrigin="anonymous"
-                          onClick={() => setSelectedImage(p.bukti_pelunasan.startsWith("http") ? p.bukti_pelunasan : `${BACKEND_URL}${p.bukti_pelunasan}`)}
+                          onClick={() => setSelectedImage(getFullImageUrl(p.bukti_pelunasan))}
                         />
                       ) : (
                         "-"
@@ -385,7 +395,6 @@ export default function PembayaranAdminPage() {
                       )}
                     </td>
                     <td className="px-4 py-3 text-gray-900">{p.payment_method || "-"}</td>
-                    {/* Kolom Alamat Pengiriman */}
                     <td className="px-4 py-3 text-xs max-w-xs">
                       {p.address ? (
                         <div className="space-y-1">

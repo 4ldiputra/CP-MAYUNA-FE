@@ -13,7 +13,10 @@ const isUserLoggedIn = () => {
   );
 };
 
-// ✅ Perbaikan untuk Vite: gunakan import.meta.env.VITE_...
+// ✅ Ambil base URL dari env dan bangun uploads URL
+const API_BASE_URL = import.meta.env.VITE_API_URL;
+const UPLOADS_BASE_URL = API_BASE_URL?.replace(/\/api$/, '') + '/uploads' || 'http://localhost:5000/uploads';
+
 const GEMINI_API_KEY = import.meta.env.VITE_GEMINI_API_KEY;
 const GEMINI_API_URL = `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-pro:generateContent?key=${GEMINI_API_KEY}`;
 
@@ -51,7 +54,6 @@ export default function KatalogPage() {
 
     setAiLoading(true);
     try {
-      // Ekstrak angka dari query
       const priceMatch = query.match(/\b(\d{3,6})\b/);
       const targetPrice = priceMatch
         ? parseInt(priceMatch[0], 10) * 1000
@@ -60,7 +62,6 @@ export default function KatalogPage() {
         ? { min: Math.max(0, targetPrice * 0.8), max: targetPrice * 1.2 }
         : null;
 
-      // Siapkan data produk
       const productData = originalProducts.map((p) => ({
         id: p.id,
         name: p.name,
@@ -113,15 +114,13 @@ export default function KatalogPage() {
       let aiIds = [];
       if (data.candidates?.[0]?.content?.parts?.[0]?.text) {
         const textResponse = data.candidates[0].content.parts[0].text.trim();
-        console.log("🔍 AI Response Raw:", textResponse); // Log untuk debugging
+        console.log("🔍 AI Response Raw:", textResponse);
 
         try {
-          // Coba parse sebagai JSON array
           let parsed = null;
           try {
             parsed = JSON.parse(textResponse);
           } catch (e) {
-            // Jika gagal, coba extract angka dari teks
             const numbers = textResponse.match(/\d+/g);
             if (numbers) {
               aiIds = numbers.map(Number).filter((id) => !isNaN(id));
@@ -132,7 +131,6 @@ export default function KatalogPage() {
             aiIds = parsed.filter((id) => !isNaN(id));
           }
 
-          // Filter produk berdasarkan ID
           const recommendedProducts = originalProducts.filter((p) =>
             aiIds.includes(p.id)
           );
@@ -161,7 +159,7 @@ export default function KatalogPage() {
       if (res.data.success && res.data.data.length > 0) {
         const banners = res.data.data.map((article) => ({
           id: article.id,
-          imageUrl: `http://localhost:5000/uploads/articles/${article.image_url}`,
+          imageUrl: `${UPLOADS_BASE_URL}/articles/${article.image_url}`, // ✅ FIX: TIDAK PAKAI LOCALHOST
         }));
         setBanner(banners);
       }
@@ -212,7 +210,7 @@ export default function KatalogPage() {
             old_price: roleId === "2" && p.discount_price ? regularPrice : null,
             image:
               imgArr.length > 0
-                ? `http://localhost:5000/uploads/products/${imgArr[0]}`
+                ? `${UPLOADS_BASE_URL}/products/${imgArr[0]}` // ✅ FIX: TIDAK PAKAI LOCALHOST
                 : null,
             description: p.description || "",
             specifications: p.specifications || "",
@@ -603,6 +601,7 @@ export default function KatalogPage() {
                           src={item.image}
                           alt={item.name}
                           className="w-full h-48 object-cover"
+                          onError={(e) => (e.target.src = "/no-image.png")}
                         />
                         <button className="absolute top-3 right-3 bg-white p-2 rounded-full shadow-md opacity-0 group-hover:opacity-100 transition-opacity">
                           <svg

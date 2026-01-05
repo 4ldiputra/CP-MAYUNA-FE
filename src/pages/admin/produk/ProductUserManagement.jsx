@@ -14,7 +14,11 @@ export default function ProductUserManagement() {
   const [selectedCategory, setSelectedCategory] = useState("");
   const [selectedSubcategory, setSelectedSubcategory] = useState("");
 
-  const tableRef = useRef(null); // ✅ untuk menangkap tabel ke PDF
+  const tableRef = useRef(null);
+
+  // ✅ Ambil base URL dari env dan bangun uploads URL
+  const API_BASE_URL = import.meta.env.VITE_API_URL;
+  const UPLOADS_BASE_URL = API_BASE_URL?.replace(/\/api$/, '') + '/uploads' || 'http://localhost:5000/uploads';
 
   // ==========================
   // FETCH DATA
@@ -265,6 +269,7 @@ export default function ProductUserManagement() {
             categoryMap={categoryMap}
             subcategoryMap={subcategoryMap}
             onDelete={handleDelete}
+            uploadsBaseUrl={UPLOADS_BASE_URL} // ✅ kirim ke tabel
           />
         )}
       </div>
@@ -275,7 +280,7 @@ export default function ProductUserManagement() {
 // ==========================
 // TABEL PRODUK
 // ==========================
-function ProductTable({ products, categoryMap, subcategoryMap, onDelete }) {
+function ProductTable({ products, categoryMap, subcategoryMap, onDelete, uploadsBaseUrl }) {
   return (
     <div className="overflow-x-auto bg-white rounded-lg shadow-sm border border-gray-200">
       <table className="min-w-full divide-y divide-gray-200 text-xs sm:text-sm">
@@ -312,7 +317,7 @@ function ProductTable({ products, categoryMap, subcategoryMap, onDelete }) {
                 <td className="px-3 py-3">
                   {p.image ? (
                     <img
-                      src={`http://localhost:5000/uploads/products/${p.image}`}
+                      src={`${uploadsBaseUrl}/products/${p.image}`} // ✅ TIDAK PAKAI LOCALHOST
                       alt={p.product_name}
                       className="w-16 h-16 object-cover rounded border"
                     />

@@ -5,8 +5,12 @@ import api from "../../api/axios";
 import Navbar from "../../components/Navbar";
 import Footer from "../../components/Footer";
 
+// ✅ Ambil base URL dari env dan bangun uploads URL
+const API_BASE_URL = import.meta.env.VITE_API_URL;
+const UPLOADS_BASE_URL = API_BASE_URL?.replace(/\/api$/, '') + '/uploads' || 'http://localhost:5000/uploads';
+
 export default function ProductDetailPage() {
-  const { id } = useParams(); // Ambil ID produk dari URL
+  const { id } = useParams();
   const [product, setProduct] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -17,7 +21,6 @@ export default function ProductDetailPage() {
     const fetchProduct = async () => {
       try {
         setLoading(true);
-        // Gunakan endpoint yang sesuai dengan role
         const endpoint =
           roleId === "2"
             ? `/products/mitra/${id}`
@@ -49,8 +52,7 @@ export default function ProductDetailPage() {
             regular_price: regularPrice,
             old_price: roleId === "2" && p.discount_price ? regularPrice : null,
             images: imgArr.map(
-              (img) =>
-                `http://localhost:5000/uploads/products/${img}`
+              (img) => `${UPLOADS_BASE_URL}/products/${img}` // ✅ FIX: TIDAK PAKAI LOCALHOST
             ),
             description: p.description || "",
             specifications: p.specifications || "",
@@ -109,6 +111,7 @@ export default function ProductDetailPage() {
                   src={product.images[0]}
                   alt={product.name}
                   className="w-full h-auto object-cover rounded-lg shadow-lg"
+                  onError={(e) => (e.target.src = "/no-image.png")}
                 />
               ) : (
                 <div className="w-full h-64 bg-gray-200 flex items-center justify-center rounded-lg">
@@ -163,7 +166,6 @@ export default function ProductDetailPage() {
               <div className="flex gap-3">
                 <button
                   onClick={() => {
-                    // Anda bisa menambahkan logika tambah ke keranjang di sini jika ingin
                     alert("Tombol ini bisa ditambahkan nanti!");
                   }}
                   className="bg-[#B7A277] text-white px-6 py-2 rounded-lg hover:bg-[#A9946A] transition"

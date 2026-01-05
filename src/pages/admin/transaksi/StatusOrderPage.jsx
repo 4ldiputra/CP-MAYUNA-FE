@@ -1,7 +1,11 @@
 import React, { useEffect, useState, useMemo } from "react";
 import api from "../../../api/axios";
 import jsPDF from "jspdf";
-import autoTable from "jspdf-autotable"; // ✅ Import autoTable
+import autoTable from "jspdf-autotable";
+
+// ✅ Ambil base URL dari env dan bangun uploads URL
+const API_BASE_URL = import.meta.env.VITE_API_URL;
+const UPLOADS_BASE_URL = API_BASE_URL?.replace(/\/api$/, '') + '/uploads' || 'http://localhost:5000/uploads';
 
 // Helper: format tanggal ke "DD MMM YYYY"
 const formatDate = (dateString) => {
@@ -291,7 +295,7 @@ export default function StatusOrderPage() {
                           >
                             {item.image ? (
                               <img
-                                src={`http://localhost:5000/uploads/products/${item.image}`}
+                                src={`${UPLOADS_BASE_URL}/products/${item.image}`} // ✅ FIX: TIDAK PAKAI LOCALHOST
                                 alt={item.product_name}
                                 className="w-10 h-10 object-cover rounded border"
                                 onError={(e) =>
