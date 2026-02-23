@@ -4,10 +4,6 @@ import { useNavigate } from "react-router-dom";
 import Navbar from "../../components/Navbar";
 import { cartService } from "../../services/cartService";
 
-// ✅ Ambil base URL dari env dan bangun uploads URL
-const API_BASE_URL = import.meta.env.VITE_API_URL;
-const UPLOADS_BASE_URL = API_BASE_URL?.replace(/\/api$/, '') + '/uploads' || 'http://localhost:5000/uploads';
-
 const CartPage = () => {
   const navigate = useNavigate();
 
@@ -19,6 +15,7 @@ const CartPage = () => {
     discount: 0,
     total: 0,
   });
+  // ✅ State untuk catatan per item
   const [itemNotes, setItemNotes] = useState({});
 
   useEffect(() => {
@@ -33,10 +30,12 @@ const CartPage = () => {
       const itemsWithPrice = result.data.items.map((item) => ({
         ...item,
         price_at_cart: item.price_at_cart || item.price,
+        // ✅ Muat catatan dari backend jika tersedia
         note: item.note || "",
       }));
 
       setCartItems(itemsWithPrice);
+      // ✅ Inisialisasi itemNotes dari data yang dimuat
       const initialNotes = {};
       itemsWithPrice.forEach((item) => {
         initialNotes[item.cart_id] = item.note;
@@ -58,8 +57,11 @@ const CartPage = () => {
     setLoading(false);
   };
 
+  // ✅ Fungsi untuk menyimpan catatan
   const handleNoteChange = async (cartId, note) => {
     setItemNotes((prev) => ({ ...prev, [cartId]: note }));
+
+    // Simpan ke backend via cartService
     try {
       const result = await cartService.updateCartNote(cartId, note);
       if (!result.success) {
@@ -125,6 +127,7 @@ const CartPage = () => {
         image: item.image,
         description: item.description,
         specifications: item.specifications,
+        // ✅ Sertakan catatan saat checkout
         note: itemNotes[item.cart_id] || "",
       })),
       summary: {
@@ -216,23 +219,23 @@ const CartPage = () => {
                   className="flex flex-col sm:flex-row justify-between items-start py-4 border-b border-gray-200"
                 >
                   <div className="flex items-center space-x-4 mb-4 sm:mb-0 w-full sm:w-1/2">
-                    {/* ✅ FIX: Tidak pakai localhost */}
                     <img
-                      src={`${UPLOADS_BASE_URL}/products/${item.image?.replace(/^\/?uploads\/products\//, '')}`}
+                      src={`http://localhost:5000${item.image}`}
                       alt={item.product_name}
                       className="w-16 h-20 sm:w-20 sm:h-28 object-cover rounded-md"
-                      onError={(e) => (e.target.src = "/no-image.png")}
                     />
 
                     <div>
                       <h3 className="font-medium">{item.product_name}</h3>
 
+                      {/* ✅ Tampilkan Deskripsi */}
                       {item.description && (
                         <p className="text-xs text-gray-600 mt-1">
                           {item.description}
                         </p>
                       )}
 
+                      {/* ✅ Tampilkan Spesifikasi */}
                       {item.specifications && (
                         <p className="text-xs text-gray-500 mt-1">
                           <span className="font-medium">Spesifikasi:</span>{" "}
@@ -246,11 +249,12 @@ const CartPage = () => {
                       <button
                         onClick={() => handleRemoveItem(item.cart_id)}
                         disabled={updating}
-                        className="text-red-600 text-sm hover:underline disabled:opacity-50 disabled:cursor-not-allowed"
+                        className="text-red-600 text-sm hover:underline disabled:opacity-50"
                       >
                         Hapus
                       </button>
 
+                      {/* ✅ TAMBAHKAN CATATAN DI SINI */}
                       <div className="mt-3 w-full">
                         <textarea
                           value={itemNotes[item.cart_id] || ""}

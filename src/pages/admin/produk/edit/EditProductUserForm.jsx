@@ -6,10 +6,6 @@ export default function EditProductUserForm() {
   const { id } = useParams();
   const navigate = useNavigate();
 
-  // ✅ Ambil base URL dari env dan bangun uploads URL
-  const API_BASE_URL = import.meta.env.VITE_API_URL;
-  const UPLOADS_BASE_URL = API_BASE_URL?.replace(/\/api$/, '') + '/uploads' || 'http://localhost:5000/uploads';
-
   const [categories, setCategories] = useState([]);
   const [subcategories, setSubcategories] = useState([]);
 
@@ -70,6 +66,7 @@ export default function EditProductUserForm() {
   const handleFileChange = (e) => {
     const files = Array.from(e.target.files);
     setFormData({ ...formData, images: files });
+
     setPreviewNewImages(files.map((file) => URL.createObjectURL(file)));
   };
 
@@ -106,11 +103,8 @@ export default function EditProductUserForm() {
               formData.existingImages.map((img, i) => (
                 <img
                   key={i}
-                  src={`${UPLOADS_BASE_URL}/products/${img}`} // ✅ FIX: TIDAK PAKAI LOCALHOST
+                  src={`http://localhost:5000/uploads/products/${img}`}
                   className="w-24 h-24 object-cover rounded border"
-                  onError={(e) => {
-                    e.target.src = "/no-image.png";
-                  }}
                 />
               ))
             ) : (
@@ -150,7 +144,6 @@ export default function EditProductUserForm() {
             className="border p-2 rounded w-full"
             value={formData.product_name}
             onChange={handleChange}
-            placeholder="Nama Produk"
           />
 
           <select
@@ -183,7 +176,6 @@ export default function EditProductUserForm() {
             className="border p-2 rounded w-full"
             value={formData.regular_price}
             onChange={handleChange}
-            placeholder="Harga Reguler"
           />
 
           <input
@@ -192,7 +184,6 @@ export default function EditProductUserForm() {
             className="border p-2 rounded w-full"
             value={formData.stock}
             onChange={handleChange}
-            placeholder="Stok"
           />
 
           <textarea
@@ -201,7 +192,6 @@ export default function EditProductUserForm() {
             rows="3"
             value={formData.description}
             onChange={handleChange}
-            placeholder="Deskripsi"
           />
 
           <textarea
@@ -210,7 +200,6 @@ export default function EditProductUserForm() {
             rows="3"
             value={formData.specifications}
             onChange={handleChange}
-            placeholder="Spesifikasi"
           />
 
           <button className="bg-black text-white px-6 py-3 rounded w-full">

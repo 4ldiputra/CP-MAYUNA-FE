@@ -6,10 +6,6 @@ export default function EditProductMitraForm() {
   const { id } = useParams();
   const navigate = useNavigate();
 
-  // ✅ Ambil uploads base URL dari env
-  const API_BASE_URL = import.meta.env.VITE_API_URL;
-  const UPLOADS_BASE_URL = API_BASE_URL?.replace(/\/api$/, '') + '/uploads' || 'http://localhost:5000/uploads';
-
   const [categories, setCategories] = useState([]);
   const [subcategories, setSubcategories] = useState([]);
 
@@ -106,11 +102,8 @@ export default function EditProductMitraForm() {
               formData.existingImages.map((img, i) => (
                 <img
                   key={i}
-                  src={`${UPLOADS_BASE_URL}/products/${img}`} // ✅ FIX: tidak pakai localhost
+                  src={`http://localhost:5000/uploads/products/${img}`}
                   className="w-24 h-24 rounded object-cover border"
-                  onError={(e) => {
-                    e.target.src = "/no-image.png";
-                  }}
                 />
               ))
             ) : (
@@ -143,7 +136,6 @@ export default function EditProductMitraForm() {
             name="product_name"
             value={formData.product_name}
             onChange={handleChange}
-            placeholder="Nama Produk"
           />
 
           <select
@@ -176,7 +168,6 @@ export default function EditProductMitraForm() {
             name="regular_price"
             value={formData.regular_price}
             onChange={handleChange}
-            placeholder="Harga Reguler"
           />
 
           <input
@@ -185,7 +176,7 @@ export default function EditProductMitraForm() {
             name="discount_price"
             value={formData.discount_price}
             onChange={handleChange}
-            placeholder="Harga Mitra (Diskon)"
+            placeholder="Harga Mitra"
           />
 
           <input
@@ -194,7 +185,6 @@ export default function EditProductMitraForm() {
             name="stock"
             value={formData.stock}
             onChange={handleChange}
-            placeholder="Stok"
           />
 
           <textarea
@@ -203,7 +193,6 @@ export default function EditProductMitraForm() {
             rows="3"
             value={formData.description}
             onChange={handleChange}
-            placeholder="Deskripsi"
           />
 
           <textarea
@@ -212,7 +201,6 @@ export default function EditProductMitraForm() {
             rows="3"
             value={formData.specifications}
             onChange={handleChange}
-            placeholder="Spesifikasi"
           />
 
           <button className="bg-black text-white px-6 py-3 rounded w-full">

@@ -5,10 +5,6 @@ import { Link } from "react-router-dom";
 export default function ArtikelPage() {
   const [articles, setArticles] = useState([]);
 
-  // ✅ FIX: Ambil base URL dari env, buat uploads URL
-  const API_BASE_URL = import.meta.env.VITE_API_URL;
-  const UPLOADS_BASE_URL = API_BASE_URL?.replace(/\/api$/, '') + '/uploads' || 'http://localhost:5000/uploads';
-
   useEffect(() => {
     fetchArticles();
   }, []);
@@ -71,11 +67,11 @@ export default function ArtikelPage() {
             <tbody className="divide-y divide-gray-100">
               {articles.map((item) => (
                 <tr key={item.id} className="hover:bg-gray-50">
-                  {/* Gambar — SUDAH FIX! TIDAK PAKAI LOCALHOST */}
+                  {/* Gambar */}
                   <td className="px-4 py-4">
                     {item.image_url ? (
                       <img
-                        src={`${UPLOADS_BASE_URL}/articles/${item.image_url}`}
+                        src={`http://localhost:5000/uploads/articles/${item.image_url}`}
                         onError={(e) => (e.target.src = "/no-image.png")}
                         className="w-full max-w-[160px] h-20 object-cover rounded shadow-sm mx-auto"
                         alt="artikel"

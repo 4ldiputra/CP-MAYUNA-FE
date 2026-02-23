@@ -13,12 +13,10 @@ const isUserLoggedIn = () => {
   );
 };
 
-// ✅ Ambil base URL dari env dan bangun uploads URL
-const API_BASE_URL = import.meta.env.VITE_API_URL;
-const UPLOADS_BASE_URL = API_BASE_URL?.replace(/\/api$/, '') + '/uploads' || 'http://localhost:5000/uploads';
-
+// ✅ Perbaikan: Hapus spasi & gunakan CORS proxy untuk development
 const GEMINI_API_KEY = import.meta.env.VITE_GEMINI_API_KEY;
-const GEMINI_API_URL = `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-pro:generateContent?key=${GEMINI_API_KEY}`;
+// Gunakan corsproxy.io hanya untuk development/testing
+const GEMINI_API_URL = `https://corsproxy.io/?https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-pro:generateContent?key=${GEMINI_API_KEY}`;
 
 export default function KatalogPage() {
   const [products, setProducts] = useState([]);
@@ -54,14 +52,13 @@ export default function KatalogPage() {
 
     setAiLoading(true);
     try {
+      // Ekstrak angka dari query
       const priceMatch = query.match(/\b(\d{3,6})\b/);
       const targetPrice = priceMatch
         ? parseInt(priceMatch[0], 10) * 1000
         : null;
-      const priceRange = targetPrice
-        ? { min: Math.max(0, targetPrice * 0.8), max: targetPrice * 1.2 }
-        : null;
 
+      // Siapkan data produk
       const productData = originalProducts.map((p) => ({
         id: p.id,
         name: p.name,
@@ -135,9 +132,6 @@ export default function KatalogPage() {
             aiIds.includes(p.id)
           );
           setAiSuggestions(recommendedProducts);
-
-          console.log("✅ AI Rekomendasi ID:", aiIds);
-          console.log("✅ Produk Rekomendasi:", recommendedProducts);
         } catch (parseError) {
           console.error("❌ Gagal parse AI response:", textResponse);
           setAiSuggestions([]);
@@ -159,7 +153,7 @@ export default function KatalogPage() {
       if (res.data.success && res.data.data.length > 0) {
         const banners = res.data.data.map((article) => ({
           id: article.id,
-          imageUrl: `${UPLOADS_BASE_URL}/articles/${article.image_url}`, // ✅ FIX: TIDAK PAKAI LOCALHOST
+          imageUrl: `http://localhost:5000/uploads/articles/${article.image_url}`,
         }));
         setBanner(banners);
       }
@@ -210,7 +204,7 @@ export default function KatalogPage() {
             old_price: roleId === "2" && p.discount_price ? regularPrice : null,
             image:
               imgArr.length > 0
-                ? `${UPLOADS_BASE_URL}/products/${imgArr[0]}` // ✅ FIX: TIDAK PAKAI LOCALHOST
+                ? `http://localhost:5000/uploads/products/${imgArr[0]}`
                 : null,
             description: p.description || "",
             specifications: p.specifications || "",
@@ -289,10 +283,8 @@ export default function KatalogPage() {
   };
 
   const filteredProducts = applyFilters(products);
-  const shouldShowAi =
-    searchQuery.trim() &&
-    aiSuggestions.length > 0 &&
-    filteredProducts.length === 0;
+  // ✅ Ubah logika: tampilkan AI meski ada hasil biasa
+  const shouldShowAi = searchQuery.trim() && aiSuggestions.length > 0;
   const displayProducts = shouldShowAi ? aiSuggestions : filteredProducts;
 
   const indexOfLastProduct = currentPage * productsPerPage;
@@ -317,6 +309,8 @@ export default function KatalogPage() {
     setSearchQuery("");
     setCurrentPage(1);
   };
+
+  // ... (renderActiveFilters, renderFilterDrawer, renderFilterContent, renderSidebar, handleAddToCart tetap sama)
 
   const renderActiveFilters = () => {
     const filters = [];
@@ -601,7 +595,6 @@ export default function KatalogPage() {
                           src={item.image}
                           alt={item.name}
                           className="w-full h-48 object-cover"
-                          onError={(e) => (e.target.src = "/no-image.png")}
                         />
                         <button className="absolute top-3 right-3 bg-white p-2 rounded-full shadow-md opacity-0 group-hover:opacity-100 transition-opacity">
                           <svg
